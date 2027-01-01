@@ -26,6 +26,25 @@ public class User {
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
+    @Column(name = "temp_password_hash")
+    private String tempPasswordHash;
+
+    @Column(name = "temp_password_expiry")
+    private LocalDateTime tempPasswordExpiry;
+
+    public String getTempPasswordHash() {
+        return tempPasswordHash;
+    }
+
+    public LocalDateTime getTempPasswordExpiry() {
+        return tempPasswordExpiry;
+    }
+
+    public void setTempPassword(String hash, LocalDateTime expiry) {
+        this.tempPasswordHash = hash;
+        this.tempPasswordExpiry = expiry;
+    }
+
     // ----- Constructors -----
     public User() {
     }

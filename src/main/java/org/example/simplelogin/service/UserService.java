@@ -4,6 +4,9 @@ import org.example.simplelogin.dto.LoginRequest;
 import org.example.simplelogin.dto.SignupRequest;
 import org.example.simplelogin.entity.User;
 import org.example.simplelogin.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.RestClientException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -14,11 +17,17 @@ import java.time.LocalDateTime;
 @Service
 public class UserService {
 
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    private final EmailService emailService;
+
     @Autowired
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       EmailService emailService) {
+        this.emailService = emailService;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -47,8 +56,15 @@ public class UserService {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
-        // 2. Compare raw password against stored BCrypt hash
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        // 2. Accept the real password, or an unexpired temporary one
+        if (passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            user.setTempPassword(null, null);
+        } else if (user.getTempPasswordHash() != null
+                && LocalDateTime.now().isBefore(user.getTempPasswordExpiry())
+                && passwordEncoder.matches(request.getPassword(), user.getTempPasswordHash())) {
+            user.setPassword(user.getTempPasswordHash()); // temp password becomes the password
+            user.setTempPassword(null, null);
+        } else {
             throw new IllegalArgumentException("Invalid email or password"); // same message on purpose
         }
 
@@ -65,18 +81,25 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
-    // No email involved: generates a temp password, saves its hash, and hands
-    // the plain-text value straight back to the controller to show on-screen.
-    public String forgotPassword(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("No account found with this email"));
-
-        String tempPassword = generateTempPassword();
-
-        user.setPassword(passwordEncoder.encode(tempPassword));
-        userRepository.save(user);
-
-        return tempPassword;
+    // Emails a temporary password. The old password keeps working until the temporary one is used.
+    public void forgotPassword(String email) {
+        userRepository.findByEmail(email).ifPresent(user -> {
+            // One email every 2 minutes (a 15 minute expiry with more than 13 left is too recent)
+            if (user.getTempPasswordExpiry() != null
+                    && user.getTempPasswordExpiry().isAfter(LocalDateTime.now().plusMinutes(13))) {
+                return;
+            }
+            String tempPassword = generateTempPassword();
+            try {
+                emailService.sendTempPassword(user.getEmail(), tempPassword);
+            } catch (RestClientException e) {
+                log.error("Could not send temporary password email", e);
+                return;
+            }
+            user.setTempPassword(passwordEncoder.encode(tempPassword),
+                    LocalDateTime.now().plusMinutes(15));
+            userRepository.save(user);
+        });
     }
 
     private String generateTempPassword() {
@@ -95,6 +118,7 @@ public class UserService {
             throw new IllegalArgumentException("Current password is incorrect");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.setTempPassword(null, null);
         userRepository.save(user);
     }
 

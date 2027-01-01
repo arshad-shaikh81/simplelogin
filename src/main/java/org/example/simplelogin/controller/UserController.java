@@ -104,21 +104,16 @@ public class UserController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> request) {
-        try {
-            String email = request.get("email");
-            String tempPassword = userService.forgotPassword(email);
-
-            Map<String, String> response = new HashMap<>();
-            response.put("message", "Temporary password generated successfully");
-            response.put("tempPassword", tempPassword);
-            return ResponseEntity.ok(response);
-
-        } catch (IllegalArgumentException e) {
-            Map<String, String> error = new HashMap<>();
-            error.put("message", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        String email = request.get("email");
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Email is required"));
         }
+        userService.forgotPassword(email.trim());
+        // Same reply whether or not the account exists
+        return ResponseEntity.ok(Map.of("message",
+                "If this email is registered, we've sent a temporary password. Check spam too."));
     }
+
     @PutMapping("/user/{id}/password")
     public ResponseEntity<?> changePassword(@PathVariable Long id,
                                             @Valid @RequestBody ChangePasswordRequest request,

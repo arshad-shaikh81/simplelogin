@@ -8,37 +8,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const formStatus = document.getElementById("formStatus");
     const submitBtn = document.getElementById("submitBtn");
 
-    const tempPasswordResult = document.getElementById("tempPasswordResult");
-    const tempPasswordInput = document.getElementById("tempPassword");
-    const copyTempPasswordBtn = document.getElementById("copyTempPassword");
-    const iconCopy = copyTempPasswordBtn.querySelector(".icon-copy");
-    const iconCheck = copyTempPasswordBtn.querySelector(".icon-check");
-    let copyResetTimer;
-
-    copyTempPasswordBtn.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(tempPasswordInput.value);
-        } catch (err) {
-            // Fallback for browsers/contexts where clipboard API is unavailable
-            tempPasswordInput.select();
-            document.execCommand("copy");
-        }
-
-        // Visual feedback: swap icon + trigger pop animation
-        clearTimeout(copyResetTimer);
-        copyTempPasswordBtn.classList.add("copied");
-        iconCopy.hidden = true;
-        iconCheck.hidden = false;
-        copyTempPasswordBtn.setAttribute("aria-label", "Copied!");
-
-        copyResetTimer = setTimeout(() => {
-            copyTempPasswordBtn.classList.remove("copied");
-            iconCopy.hidden = false;
-            iconCheck.hidden = true;
-            copyTempPasswordBtn.setAttribute("aria-label", "Copy password");
-        }, 1500);
-    });
-
     // ---- Validation ----
     function setError(message) {
         emailError.textContent = message;
@@ -112,11 +81,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // Show the generated temp password directly on the page — no email involved.
-            form.hidden = true;
-            formStatus.textContent = "";
-            tempPasswordInput.value = data.tempPassword;
-            tempPasswordResult.hidden = false;
+            formStatus.textContent = data.message;
+            formStatus.className = "form-status success";
 
         } catch (err) {
             clearTimeout(wakeupTimer);
