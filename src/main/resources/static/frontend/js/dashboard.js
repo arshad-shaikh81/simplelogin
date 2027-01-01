@@ -101,6 +101,39 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.location.href = "/pages/index.html";
     });
 
+    // --- Change password flow ---
+    const passwordForm = document.getElementById("passwordForm");
+    const passwordStatus = document.getElementById("passwordStatus");
+
+    passwordForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        passwordStatus.className = "form-status";
+        passwordStatus.textContent = "Saving...";
+
+        try {
+            const response = await fetch(`${API_BASE}/user/${userId}/password`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    currentPassword: document.getElementById("currentPassword").value,
+                    newPassword: document.getElementById("newPassword").value,
+                }),
+            });
+            const data = await response.json().catch(() => ({}));
+
+            passwordStatus.textContent =
+                data.message || Object.values(data)[0] || "Something went wrong.";
+            passwordStatus.classList.add(response.ok ? "success" : "error");
+            if (response.ok) passwordForm.reset();
+        } catch {
+            passwordStatus.textContent = "Could not reach the server.";
+            passwordStatus.classList.add("error");
+        }
+    });
+
     // --- Delete account flow ---
     deleteAccountBtn.addEventListener("click", () => {
         deleteModal.hidden = false;

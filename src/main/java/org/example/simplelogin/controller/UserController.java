@@ -1,5 +1,6 @@
 package org.example.simplelogin.controller;
 
+import org.example.simplelogin.dto.ChangePasswordRequest;
 import org.example.simplelogin.dto.LoginRequest;
 import org.example.simplelogin.dto.SignupRequest;
 import org.example.simplelogin.entity.User;
@@ -118,6 +119,21 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
         }
     }
+    @PutMapping("/user/{id}/password")
+    public ResponseEntity<?> changePassword(@PathVariable Long id,
+                                            @Valid @RequestBody ChangePasswordRequest request,
+                                            Authentication authentication) {
+        if (!id.equals(authentication.getPrincipal())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Not allowed"));
+        }
+        try {
+            userService.changePassword(id, request.getCurrentPassword(), request.getNewPassword());
+            return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
     @DeleteMapping("/user/{id}")
     public ResponseEntity<?> deleteUser(@PathVariable Long id, Authentication authentication) {
         try {

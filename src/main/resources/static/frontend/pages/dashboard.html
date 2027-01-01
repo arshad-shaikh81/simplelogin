@@ -27,6 +27,19 @@
                 <button type="button" class="logout-btn" id="logoutBtn">Log out</button>
             </header>
 
+            <form id="passwordForm">
+                <div class="field">
+                    <label for="currentPassword">Current password</label>
+                    <input type="password" id="currentPassword" autocomplete="current-password" required />
+                </div>
+                <div class="field">
+                    <label for="newPassword">New password</label>
+                    <input type="password" id="newPassword" autocomplete="new-password" minlength="8" maxlength="72" required />
+                </div>
+                <div class="form-status" id="passwordStatus" role="status"></div>
+                <button type="submit" class="submit-btn">Change password</button>
+            </form>
+
             <div class="danger-zone">
                 <button type="button" class="delete-btn" id="deleteAccountBtn">Delete Account</button>
             </div>
